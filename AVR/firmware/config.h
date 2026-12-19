@@ -3,7 +3,7 @@
 #define CONFIG_H
 
 // AVR clock frequency
-#define F_CPU 1000000UL
+#define F_CPU 1000000UL // dubbelkolla vilken frekvens AVR:en körs på!
 
 // Serial communication
 #define BAUD 2400UL
