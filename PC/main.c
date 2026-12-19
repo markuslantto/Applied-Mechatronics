@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <unistd.h>
 #include "serialport.h"
+#include <termios.h>
 
 int main(void)
 {
@@ -9,6 +10,15 @@ int main(void)
     uint8_t received;
 
     sp = serial_init("/dev/ttyS0", 0);
+
+    struct termios options;
+
+    tcgetattr(sp, &options);
+
+    options.c_cc[VMIN] = 0;
+    options.c_cc[VTIME] = 20;
+
+    tcsetattr(sp, TCSANOW, &options);
 
     printf("Waiting for data from AVR...\n");
 
