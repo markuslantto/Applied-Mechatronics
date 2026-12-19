@@ -1,31 +1,31 @@
 
+#include "config.h"
+
 #include <avr/io.h>
 #include <stdint.h>
 
-#include "config.h"
 #include "uart.h"
 
 int main(void)
 {
-    // Configure debug LED as output
-    DDRD |= (1 << PD2);
-
     // Initialize USART
     USART_Init(USART_UBRR);
 
     while (1)
     {
-        // Receive one byte
-        uint8_t serialin = USART_Receive();
+        // Receive speed command from PC
+        uint8_t speed_command = USART_Receive();
 
-        // Check received character
-        if (serialin == 'a')
+        // Check if speed is within valid range
+        if (speed_command >= 5 && speed_command <= 120)
         {
-            PORTD |= (1 << PD2);   // LED ON
+            // Command accepted
+            USART_Transmit('K');
         }
         else
         {
-            PORTD &= ~(1 << PD2);  // LED OFF
+            // Command rejected
+            USART_Transmit('E');
         }
     }
 }
