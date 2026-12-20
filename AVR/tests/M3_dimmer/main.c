@@ -1,7 +1,11 @@
 #define F_CPU 1000000UL
+
 #include <avr/io.h>
 #include <util/delay.h>
+#include <stdint.h>
 
+#include "uart.h"
+#include "config.h"
 #define STEP 15   // Hur mycket ljusstyrkan ändras per klick (0–255)
 
 void send_duty(uint8_t value)
@@ -57,6 +61,7 @@ int main(void) {
             if (duty < 0)   duty = 0;
 
             OCR0A = (uint8_t)duty; // Uppdatera PWM-signalen
+            send_duty((uint8_t)duty);
             PORTD ^= (1 << PORTD2); // Toggle debug LED
 
         }
