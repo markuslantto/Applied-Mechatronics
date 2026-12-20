@@ -4,7 +4,26 @@
 
 #define STEP 15   // Hur mycket ljusstyrkan ändras per klick (0–255)
 
+void send_duty(uint8_t value)
+{
+    USART_Transmit('D');
+    USART_Transmit('u');
+    USART_Transmit('t');
+    USART_Transmit('y');
+    USART_Transmit(':');
+    USART_Transmit(' ');
+
+    USART_Transmit('0' + value / 100);
+    USART_Transmit('0' + (value / 10) % 10);
+    USART_Transmit('0' + value % 10);
+
+    USART_Transmit('\r');
+    USART_Transmit('\n');
+}
+
 int main(void) {
+
+    USART_Init(USART_UBRR);
     // 1. Ställ in PD6 (OC0A, ben 12) som utgång för Fast PWM
     DDRD |= (1 << DDD6);
     TCCR0A = (1 << COM0A1) | (1 << WGM01) | (1 << WGM00); // Fast PWM, icke-inverterande
@@ -17,6 +36,7 @@ int main(void) {
 
     int16_t duty = 128; // Starta på 50 % ljusstyrka (128 av 255)
     OCR0A = (uint8_t)duty;
+    send_duty((uint8_t)duty);
 
     uint8_t last_a = (PINC & (1 << PINC2)) ? 1 : 0;
 
