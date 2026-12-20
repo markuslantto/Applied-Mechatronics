@@ -9,6 +9,7 @@ int main(void) {
     DDRD |= (1 << DDD6);
     TCCR0A = (1 << COM0A1) | (1 << WGM01) | (1 << WGM00); // Fast PWM, icke-inverterande
     TCCR0B = (1 << CS01);                                 // Prescaler = 8 (~488 Hz)
+    DDRD |= (1 << DDD2); // Debug LED
 
     // 2. Ställ in PC2 och PC3 som ingångar med interna pull-ups för encodern
     DDRC &= ~((1 << DDC2) | (1 << DDC3));
@@ -36,6 +37,8 @@ int main(void) {
             if (duty < 0)   duty = 0;
 
             OCR0A = (uint8_t)duty; // Uppdatera PWM-signalen
+            PORTD ^= (1 << PORTD2); // Toggle debug LED
+
         }
 
         last_a = a;
