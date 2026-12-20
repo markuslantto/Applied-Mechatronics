@@ -48,13 +48,21 @@ int main(void)
 
     while (1)
     {
-        // Receive PWM command from PC
         uint8_t pwm_command = USART_Receive();
 
-        // Amplifier has active-low input
+        // Update PWM
         OCR0A = 255 - pwm_command;
 
-        // Acknowledge command
+        // Read encoder counter
+        cli();
+        uint8_t changes = encoder_changes;
+        encoder_changes = 0;
+        sei();
+
+        // Send acknowledgement
         USART_Transmit('K');
+
+        // Send encoder count
+        USART_Transmit(changes);
     }
 }
