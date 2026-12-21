@@ -34,28 +34,39 @@ int main(void)
         write(serial_port, &pwm_command, 1);
 
         // Receive acknowledgement
-        ssize_t n1 = read(serial_port, &response, 1);
+       uint8_t status = 0;
+uint8_t rpm_low = 0;
+uint8_t rpm_high = 0;
 
-        // Receive encoder count
-        ssize_t n2 = read(serial_port, &changes, 1);
+ssize_t n1 = read(serial_port, &status, 1);
+ssize_t n2 = read(serial_port, &rpm_low, 1);
+ssize_t n3 = read(serial_port, &rpm_high, 1);
 
-        if (n1 == 1 && n2 == 1 && response == 'K')
-        {
-            // Calculate RPM (assuming approximately 1 second)
-            uint16_t rpm_x10 = ((uint16_t)changes * 600U) / 96U;
+if (n1 == 1 && n2 == 1 && n3 == 1)
+{
+    uint16_t rpm_x10 =
+        (uint16_t)rpm_low |
+        ((uint16_t)rpm_high << 8);
 
-            printf("Encoder changes: %u\n",
-                   (unsigned int)changes);
-
-            printf("Motor speed: %u.%u RPM\n\n",
-                   rpm_x10 / 10,
-                   rpm_x10 % 10);
-        }
-        else
-        {
-            printf("No valid response from AVR.\n");
-        }
-
+    if (status == 'K')
+    {
+        printf("Motor speed: %u.%u RPM\n",
+               (unsigned int)(rpm_x10 / 10),
+               (unsigned int)(rpm_x10 % 10));
+    }
+    else if (status == 'Z')
+    {
+        printf("Motor speed: 0 RPM\n");
+    }
+    else if (status == 'W')
+    {
+        printf("Waiting for encoder measurement...\n");
+    }
+}
+    else
+{
+        printf("Communication timeout.\n");
+}
         // Send next command after approximately one second
         sleep(1);
     }
