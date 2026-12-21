@@ -12,9 +12,6 @@ int main(void)
     int serial_port;
     uint8_t pwm_command = 60;
 
-    uint8_t response = 0;
-    uint8_t changes = 0;
-
     // Initialize serial port
     serial_port = serial_init("/dev/ttyS0", 0);
 
@@ -50,7 +47,7 @@ if (n1 == 1 && n2 == 1 && n3 == 1)
 
     if (status == 'K')
     {
-        printf("Motor speed: %u.%u RPM\n",
+        printf("Motor speed: %u.%u RPM \n",
                (unsigned int)(rpm_x10 / 10),
                (unsigned int)(rpm_x10 % 10));
     }

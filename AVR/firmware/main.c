@@ -9,8 +9,11 @@
 #include "config.h"
 
 // Counts changes from motor encoder
-volatile uint16_t encoder_period_ticks = 0;
-volatile uint8_t new_period_available = 0;
+volatile uint32_t interval_sum_ticks = 0;
+volatile uint32_t measured_sum_ticks = 0;
+
+volatile uint8_t intervals_count = 0;
+volatile uint8_t measurement_ready = 0;
 volatile uint8_t have_previous_edge = 0;
 
 // Interrupt when PC2 or PC3 changes (the encoder signals from motor, i.e when motor is spinning)
@@ -20,24 +23,38 @@ ISR(PCINT1_vect)
 
     if (TIFR1 & (1 << TOV1))
     {
-        // Timer overflowed: no recent encoder edge
+        // Timer overflowed
         TIFR1 = (1 << TOV1);
+
+        interval_sum_ticks = 0;
+        intervals_count = 0;
+        measurement_ready = 0;
         have_previous_edge = 1;
-        new_period_available = 0;
     }
     else if (have_previous_edge)
     {
-        // Save time between encoder changes
-        encoder_period_ticks = elapsed_ticks;
-        new_period_available = 1;
+        // Add time between encoder changes
+        interval_sum_ticks += elapsed_ticks;
+
+        intervals_count++;
+
+        // Calculate after 8 intervals
+        if (intervals_count >= 8)
+        {
+            measured_sum_ticks = interval_sum_ticks;
+            measurement_ready = 1;
+
+            interval_sum_ticks = 0;
+            intervals_count = 0;
+        }
     }
     else
     {
-        // First encoder change: establish starting point
+        // First encoder change
         have_previous_edge = 1;
     }
 
-    // Restart Timer1 for the next measurement
+    // Restart Timer1
     TCNT1 = 0;
 }
 int main(void)
@@ -89,11 +106,19 @@ int main(void)
         OCR0A = 255 - pwm_command;
 
         // Read encoder measurement
+        uint32_t total_ticks = 0;
+        uint8_t got_measurement = 0;
+
         cli();
 
-        // Variables for the measurement
-        uint16_t period_ticks = 0;
-        uint8_t status = 'W';
+        if (measurement_ready)
+        {
+            total_ticks = measured_sum_ticks;
+            measurement_ready = 0;
+            got_measurement = 1;
+        }
+
+        sei();
 
         if (TIFR1 & (1 << TOV1))
         {
@@ -113,11 +138,11 @@ int main(void)
         // Calculate RPM with one decimal
         uint16_t rpm_x10 = 0;
 
-        if (status == 'K' && period_ticks > 0)
+        if (got_measurement && total_ticks > 0)
         {
-            rpm_x10 = (uint16_t)(781250UL / period_ticks);
+            rpm_x10 = (uint16_t)
+                ((6250000UL + total_ticks / 2) / total_ticks);
         }
-
         // Send status and RPM to PC
         USART_Transmit(status);
         USART_Transmit((uint8_t)(rpm_x10 & 0xFF));
