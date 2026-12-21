@@ -108,6 +108,7 @@ int main(void)
         // Read encoder measurement
         uint32_t total_ticks = 0;
         uint8_t got_measurement = 0;
+        uint8_t status = 'W';
 
         cli();
 
@@ -119,22 +120,7 @@ int main(void)
         }
 
         sei();
-
-        if (TIFR1 & (1 << TOV1))
-        {
-            // Motor has stopped or is too slow
-            status = 'Z';
-            new_period_available = 0;
-        }
-        else if (new_period_available)
-        {
-            period_ticks = encoder_period_ticks;
-            new_period_available = 0;
-            status = 'K';
-        }
-
-        sei();
-
+        
         // Calculate RPM with one decimal
         uint16_t rpm_x10 = 0;
 
