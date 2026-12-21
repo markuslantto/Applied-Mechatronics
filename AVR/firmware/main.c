@@ -117,10 +117,11 @@ int main(void)
             total_ticks = measured_sum_ticks;
             measurement_ready = 0;
             got_measurement = 1;
+            status = 'K'; // measurement available
         }
 
         sei();
-        
+
         // Calculate RPM with one decimal
         uint16_t rpm_x10 = 0;
 
